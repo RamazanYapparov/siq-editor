@@ -2,8 +2,15 @@
   "name": "siq-editor",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview", "test": "vitest run --environment jsdom" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "postbuild": "node -e \"require('node:fs').copyFileSync('LICENSE', 'dist/LICENSE.txt')\"",
+    "preview": "vite preview",
+    "test": "vitest run --environment jsdom"
+  },
   "dependencies": { "fflate": "^0.8.2", "immer": "^11.0.0", "lucide-react": "^0.577.0", "react": "^19.2.0", "react-dom": "^19.2.0" },
   "devDependencies": { "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "@vitejs/plugin-react": "^5.1.0", "jsdom": "^28.0.0", "typescript": "~5.9.3", "vite": "^7.3.1", "vitest": "^4.0.0" }
 }
