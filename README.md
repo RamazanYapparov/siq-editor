@@ -59,3 +59,34 @@ npm run preview
 1. На статическом хостинге выберите Node.js 24. Команда установки — `npm ci`, команда сборки — `npm run build`, каталог публикации — `dist`.
 2. При ручной публикации скопируйте **содержимое** `dist/` на хостинг, сохранив структуру каталогов. Сайт можно разместить как в корне домена, так и в подкаталоге.
 3. Откройте сайт по HTTPS. После первой успешной загрузки редактор сможет работать без сети. Для локальной проверки используйте `npm run preview` на `localhost`, а не открывайте `index.html` как файл. В режиме разработки офлайн-кеш отключён.
+
+## Оригинальный проект и формат SIQ
+
+«Пакер» — независимый редактор. Ориентиром при разработке служил [SIQuester](https://github.com/VladimirKhil/SI/tree/master/src/SIQuester), а для совместимости использованы [описание формата SIQ](https://github.com/VladimirKhil/SI/tree/master/src/Common/SIPackages) и [схема SIQ 5](https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd).
+
+Ниже приведены уведомления [SI](https://github.com/VladimirKhil/SI/blob/master/LICENSE) и [SIPackages](https://github.com/VladimirKhil/SI/blob/master/src/Common/SIPackages/LICENSE). Они относятся к этим проектам, а не к собственному коду «Пакера».
+
+```text
+MIT License
+
+Copyright (c) 2002 - 2020 VladimirKhil
+Copyright (c) 2002 - 2022 VladimirKhil
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
