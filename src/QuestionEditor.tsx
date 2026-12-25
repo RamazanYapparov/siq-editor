@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight, Eye, Plus, X } from 'lucide-react'
-import { type Option, type Question } from './model'
+import { isSimpleAnswer, type Option, type Question } from './model'
 import { ContentEditor, isText, Media, type QuestionFields } from './QuestionMedia'
 import { Dialog } from './ui'
 import './question.css'
@@ -69,9 +69,13 @@ function TextAnswers({ q, onEdit, field }: Fields & { field: 'right' | 'wrong' }
   const answers = q[field]
   const right = field === 'right'
   const label = right ? 'Правильный ответ' : 'Неверный ответ'
+  const placeholder = right ? 'Что засчитать' : 'Что не засчитывать'
+  const firstPlaceholder = right && isSimpleAnswer(q)
+    ? q.reveal.some(item => item.value.trim()) ? 'Текст ответа необязателен' : 'Введите ответ или перетащите файл'
+    : placeholder
   return <div className="qe-list">
     {(answers.length ? answers : ['']).map((answer, i) => <div className="row" key={i}>
-      <input aria-label={i ? `${label} ${i + 1}` : label} placeholder={right ? 'Что засчитать' : 'Что не засчитывать'}
+      <input aria-label={i ? `${label} ${i + 1}` : label} placeholder={i ? placeholder : firstPlaceholder}
         value={answer} onChange={e => {
           const text = e.target.value
           onEdit(draft => {
@@ -177,7 +181,7 @@ function Answers(props: QuestionFields) {
         const type = e.target.value
         onEdit(draft => { setAnswerType(draft, type) })
       }}>
-        <option value="">Текст</option>
+        <option value="">Обычный</option>
         <option value="select">Выбор</option>
         <option value="point">Точка</option>
         <optgroup label="Дополнительно · SIGame"><option value="number">Число</option></optgroup>
@@ -200,7 +204,9 @@ function Answers(props: QuestionFields) {
             onEdit(draft => { draft.deviation = value }, 'deviation')
           }} />
       </label>
-    </div> : <TextAnswers {...props} field="right" />}
+    </div> : isSimpleAnswer(q) ? <ContentEditor {...props} field="reveal">
+      <TextAnswers {...props} field="right" />
+    </ContentEditor> : <TextAnswers {...props} field="right" />}
   </div>
 }
 
@@ -229,6 +235,7 @@ function Player({ q, files, close }: PreviewProps & { close: () => void }) {
     <div className="stack">
       <div className="qe-stage stack" key={title}>
         {bonus ? <div className="qe-copy">{q.secret?.theme || 'Секрет'}<br />Игрок получает очки без ответа на вопрос.</div> : <>
+            {reveal && isSimpleAnswer(q) && q.right.map((value, i) => value.trim() && <div className="qe-copy" key={i}>{value}</div>)}
             {items.map((item, i) => <Media key={i} files={files} item={item} target={point ? { q } : undefined} />)}
             {!answer && !items.length && <span className="muted">Вопрос пока пуст</span>}
             {!reveal && q.answerType === 'select' && q.options.map(({ label, items }, i) => (!answer || labels.includes(label)) &&
@@ -264,11 +271,11 @@ export default function QuestionEditor(props: QuestionFields & { final: boolean 
               <summary><ChevronRight size={16} />Неверные ответы</summary>
               <TextAnswers {...props} field="wrong" />
             </details>
-            <details open={q.reveal.length > 0}>
+            {!isSimpleAnswer(q) && <details open={q.reveal.length > 0}>
               <summary><ChevronRight size={16} />Показ ответа</summary>
-              <small className="muted">По умолчанию показывается первый правильный ответ. Здесь можно заменить его пояснением или медиа.</small>
+              <small className="muted">Здесь можно добавить пояснение или медиа для показа в SIGame.</small>
               <ContentEditor {...props} field="reveal" />
-            </details>
+            </details>}
           </div>
         </>}
   </div>

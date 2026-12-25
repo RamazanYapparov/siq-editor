@@ -17,6 +17,7 @@ export const uid = () => crypto.randomUUID()
 export const entry = (): Entry => ({ key: uid(), info: { authors: [], sources: [], comments: '', showmanComments: '' } })
 export const question = (price: number): Question => ({ ...entry(), price, type: '', prompt: [], reveal: [], right: [], wrong: [], answerType: '', options: [], deviation: '' })
 export const isFinal = (round: Round) => ['final', 'themeList'].includes(round.type)
+export const isSimpleAnswer = (q: Question) => !q.answerType || q.answerType === 'text'
 export const directories: Record<string, string> = { image: 'Images', audio: 'Audio', video: 'Video', html: 'Html' }
 export const itemPath = (item: Item) => `${directories[item.type]}/${item.value}`
 export function freePath(files: Pack['files'], path: string) {

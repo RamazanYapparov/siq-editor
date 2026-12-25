@@ -91,12 +91,16 @@ export function Media({ item, files, target }: { item: Item; files: Pack['files'
   return target ? <TargetImage {...target}>{image}</TargetImage> : image
 }
 
-export function ContentEditor({ q, files, onEdit, field }: QuestionFields & { field: 'prompt' | 'reveal' }) {
+export function ContentEditor({ q, files, onEdit, field, children }: QuestionFields & {
+  field: 'prompt' | 'reveal'
+  children?: React.ReactNode
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
   const items = q[field]
   const prompt = field === 'prompt'
+  const inlineAnswer = children != null
   const label = prompt ? 'Текст вопроса' : 'Текст показа ответа'
   const pointIndex = prompt && q.answerType === 'point' ? items.findIndex(item => item.type === 'image') : -1
 
@@ -150,11 +154,12 @@ export function ContentEditor({ q, files, onEdit, field }: QuestionFields & { fi
       setDragging(false)
       attach(e.dataTransfer.files)
     }}>
-    {(items.length ? items : [{ type: 'text', value: '' }]).map((item: Item, i) => {
+    {children}
+    {(items.length || inlineAnswer ? items : [{ type: 'text', value: '' }]).map((item: Item, i) => {
       const text = isText(item)
       const name = text ? item.type === 'say' ? 'Реплика ведущего' : 'Текст' : item.value
       return <div className="qe-item" key={i}>
-        {(!text || items.length > 1 || item.type === 'say') && <div className="row qe-item-head">
+        {(!text || items.length > 1 || item.type === 'say' || inlineAnswer) && <div className="row qe-item-head">
           <span title={name}>{name}</span>
           {items.length > 1 && <>
             <button type="button" className="icon" title="Переместить выше" disabled={!i} onClick={() => changeOrder(i, -1)}><ArrowUp size={15} /></button>
@@ -184,7 +189,7 @@ export function ContentEditor({ q, files, onEdit, field }: QuestionFields & { fi
           e.target.value = ''
         }} />
       <button type="button" onClick={() => input.current?.click()} title="Изображение, звук или видео"><Paperclip size={15} />Прикрепить файл</button>
-      {items.length > 0 && <button type="button" onClick={() => onEdit(draft => { draft[field].push({ type: 'text', value: '' }) })}><Plus size={15} />Текст</button>}
+      {(items.length > 0 || inlineAnswer) && <button type="button" onClick={() => onEdit(draft => { draft[field].push({ type: 'text', value: '' }) })}><Plus size={15} />{prompt ? 'Текст' : 'Пояснение'}</button>}
     </div>
     {error && <small role="alert" className="danger">{error}</small>}
   </div>

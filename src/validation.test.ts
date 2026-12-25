@@ -28,6 +28,43 @@ describe('Готовность и переход к ошибкам', () => {
     expect(status(q)).toBe('ready')
   })
 
+  it.each(['image', 'audio', 'video', 'text'])('принимает %s вместо текстового ключа и предупреждает о совместимости', type => {
+    const q = city({ right: [' '], reveal: [{ type, value: type === 'text' ? 'Москва' : 'https://example.org/media' }] })
+    const pack = packWith(q)
+    expect(status(q)).toBe('ready')
+    const issues = validate(pack)
+    expect(issues.some(i => i.level === 'error' || i.key === pack.key)).toBe(false)
+    expect(issues).toContainEqual(expect.objectContaining({ key: q.key, level: 'sick', message: expect.stringContaining('2.2.0') }))
+    expect(issues).toContainEqual(expect.objectContaining({ key: q.key, level: 'warning', message: expect.stringContaining('SIGame') }))
+    q.prompt = []
+    expect(status(q)).toBe('partial')
+    expect(validate(pack)).toContainEqual(expect.objectContaining({ key: q.key, level: 'error', message: expect.stringContaining('вопроса') }))
+  })
+
+  it('не засчитывает пустой показ или маркер и проверяет файл единственного ответа', () => {
+    const q = city({ right: [], reveal: [{ type: 'text', value: ' ' }, { type: 'marker', value: 'marker' }] })
+    const pack = packWith(q)
+    expect(status(q)).toBe('partial')
+    expect(validate(pack)).toContainEqual(expect.objectContaining({ key: q.key, level: 'error' }))
+    q.reveal = [map]
+    expect(validate(pack)).toContainEqual(expect.objectContaining({ key: pack.key, level: 'sick' }))
+    pack.files['Images/Карта + 1.png'] = new Blob(['map'])
+    expect(status(q)).toBe('ready')
+    expect(validate(pack).some(i => i.level === 'error' || i.key === pack.key)).toBe(false)
+    q.right = ['Москва']
+    expect(validate(pack)).toEqual([])
+  })
+
+  it.each(['select', 'point', 'number'])('не заменяет ключ %s картинкой ответа', answerType => {
+    const q = city({ answerType, right: [], options, prompt: [map], reveal: [map] })
+    const pack = packWith(q)
+    pack.files['Images/Карта + 1.png'] = new Blob(['map'])
+    expect(status(q)).toBe('partial')
+    const issues = validate(pack)
+    expect(issues).toContainEqual(expect.objectContaining({ key: q.key, level: 'error' }))
+    expect(issues).toContainEqual(expect.objectContaining({ key: pack.key, level: 'sick' }))
+  })
+
   it('привязывает ошибки к владельцу, повтор цены — ко второму вопросу в той же теме', () => {
     const a = city()
     const b = city({ wrong: [' москва '] })

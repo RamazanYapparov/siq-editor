@@ -1,10 +1,14 @@
-import { directories, isFinal, itemPath, type Item, type Option, type Pack, type Question } from './model'
+import { directories, isFinal, isSimpleAnswer, itemPath, type Item, type Option, type Pack, type Question } from './model'
 
 export type Issue = { level: 'error' | 'warning' | 'sick'; message: string; key: string }
 type Report = (level: Issue['level'], message: string) => void
 
 const filled = (value: string) => value.trim() !== ''
 const hasContent = (item: Item) => item.type !== 'marker' && filled(item.value)
+function answerSource(q: Question) {
+  if (q.right.some(filled)) return 'key'
+  if (isSimpleAnswer(q) && q.reveal.some(hasContent)) return 'reveal'
+}
 const text = (item: Item) => !item.type || item.type === 'text' || item.type === 'say'
 const optionalContent = (q: Question) => q.type === 'secretNoQuestion' || q.answerType === 'client'
 const int32 = (n: number) => Number.isInteger(n) && n >= -2147483648 && n <= 2147483647
@@ -38,10 +42,11 @@ function matches(option: Option, answer: string) {
 export function status(q: Question): 'empty' | 'partial' | 'ready' {
   if (optionalContent(q)) return 'ready'
   const prompt = q.prompt.some(hasContent)
-  const right = q.right.some(filled)
-  if (!prompt && !right && !q.reveal.some(hasContent) && !q.wrong.some(filled)
-    && !q.options.some(option => option.items.some(hasContent))) return 'empty'
-  if (!prompt || !right) return 'partial'
+  if (!prompt) {
+    return q.right.some(filled) || q.reveal.some(hasContent) || q.wrong.some(filled)
+      || q.options.some(option => option.items.some(hasContent)) ? 'partial' : 'empty'
+  }
+  if (!answerSource(q)) return 'partial'
   if (q.answerType === 'select') {
     if (q.options.length < 2 || q.options.some(o => !filled(o.label) || !o.items.some(hasContent))
       || q.right.some(a => filled(a) && !q.options.some(o => matches(o, a)))) return 'partial'
@@ -136,17 +141,21 @@ function checkQuestion(q: Question, files: Pack['files'], final: boolean, report
   }
 
   const prompt = q.prompt.some(hasContent)
-  const right = q.right.some(filled)
+  const right = answerSource(q)
   if (!optionalContent(q) && q.price !== -1) {
     if (!prompt && !right) report('error', 'Заполните вопрос и правильный ответ.')
     else if (!prompt) report('error', 'Добавьте текст или медиа вопроса.')
     else if (!right) report('error', q.answerType === 'select' ? 'Отметьте верный вариант.' : 'Укажите правильный ответ.')
+    else if (right === 'reveal') {
+      report('sick', 'SICK 2.2.0 и некоторые более ранние версии пропустят вопрос без текстового ответа.')
+      report('warning', 'Без текстового ответа автоматическая проверка в SIGame может засчитать любой ответ. Проверяйте вручную.')
+    }
   }
   if (q.wrong.some(w => filled(w) && q.right.some(r => r.trim().toLowerCase() === w.trim().toLowerCase()))) {
     report('error', 'Один ответ отмечен и правильным, и неправильным.')
   }
 
-  let accepted = checkItems(q.prompt, files, report, 'Вопрос') && supported && right && (prompt || (!final && !stake))
+  let accepted = checkItems(q.prompt, files, report, 'Вопрос') && supported && !!right && prompt
   let simple = true
   if (q.answerType === 'select') {
     simple = false
